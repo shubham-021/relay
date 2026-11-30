@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { buildPlayerURL } from "@/lib/players";
+import { playViaDaemon, toastDaemonPlayResult } from "@/lib/daemon";
 import { safeParseJson, cleanErrorMessage } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { memo, useCallback, useEffect, useState } from "react";
@@ -103,29 +104,9 @@ function FileCard({ file, playerProtocol, accounts, compactActions, onDeleted }:
     }
 
     if (LOCAL_DAEMON_PLAYERS.includes(playerProtocol)) {
-      try {
-        const daemonRes = await fetch("http://localhost:9070/play", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ player: playerProtocol, url: cdnUrl }),
-        });
-        const { ok, error: daemonErr } = await safeParseJson(daemonRes, "Daemon returned error status");
-        if (ok) {
-          toast.success(`Launched ${playerProtocol.toUpperCase()} via Local Daemon`, {
-            description: "CDN stream active."
-          });
-          return;
-        }
-        throw new Error(daemonErr || "Daemon returned error status");
-      } catch (err: any) {
-        const isConn = !err.message || /fetch|network|refused/i.test(err.message);
-        toast.error("Local daemon connection failed", {
-          description: isConn
-            ? "Ensure Relay Aemond is running on port 9070 on your machine."
-            : cleanErrorMessage(err.message),
-        });
-        return;
-      }
+      const result = await playViaDaemon({ player: playerProtocol, url: cdnUrl });
+      toastDaemonPlayResult(playerProtocol, result, "CDN stream active.");
+      return;
     }
 
     const playerUrl = buildPlayerURL(playerProtocol, cdnUrl);

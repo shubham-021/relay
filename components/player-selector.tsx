@@ -2,6 +2,7 @@
 
 import { PLAYERS } from "@/lib/constants";
 import { buildPlayerURL } from "@/lib/players";
+import { playViaDaemon, toastDaemonPlayResult } from "@/lib/daemon";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,25 +31,8 @@ export function PlayerSelector({
         description: "The player will open in test mode to verify it works.",
       });
 
-      try {
-        const res = await fetch("http://localhost:9070/play", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ player: value, url: "https://test-url.relay.local/test.mp4" }),
-        });
-
-        if (res.ok) {
-          toast.success(`${value.toUpperCase()} launched via local daemon!`);
-        } else {
-          toast.error(`Failed to launch ${value}`, {
-            description: "Aemond returned an error status.",
-          });
-        }
-      } catch {
-        toast.error("Network error", {
-          description: "Ensure Relay Aemond is running on port 9070 on your machine.",
-        });
-      }
+      const result = await playViaDaemon({ player: value, url: "https://test-url.relay.local/test.mp4" });
+      toastDaemonPlayResult(value, result);
       return;
     }
 

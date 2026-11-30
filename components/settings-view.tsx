@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { Sidebar } from "@/components/sidebar";
 import { PlayerSelector } from "@/components/player-selector";
+import { ThemeAccentCard } from "@/components/theme-accent-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,38 +22,13 @@ import {
   Info,
   Save,
   Loader2,
-  Palette,
   Check,
-  Plus,
   Copy,
   Key,
 } from "lucide-react";
-import {
-  ACCENT_PRESETS,
-  ACCENT_STORAGE_KEY,
-  DEFAULT_ACCENT,
-  getStoredAccent,
-  storeAccent,
-  applyAccent,
-  normalizeHex,
-} from "@/lib/accent";
 import { clearLibraryCache } from "@/lib/library-cache";
 import { useFileStore } from "@/lib/store";
 import { safeParseJson } from "@/lib/utils";
-
-const ACCENT_EVENT = "relay-accent-changed";
-
-function subscribeAccent(onStoreChange: () => void): () => void {
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === ACCENT_STORAGE_KEY) onStoreChange();
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener(ACCENT_EVENT, onStoreChange);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener(ACCENT_EVENT, onStoreChange);
-  };
-}
 
 interface SettingsViewProps {
   username: string;
@@ -71,15 +47,6 @@ export function SettingsView({
   const [playerProtocol, setPlayerProtocol] = useState(initialPlayerProtocol);
   const [customTemplate, setCustomTemplate] = useState(initialCustomTemplate);
   const [isSaving, setIsSaving] = useState(false);
-
-  const accentHex = useSyncExternalStore(
-    subscribeAccent,
-    getStoredAccent,
-    () => DEFAULT_ACCENT
-  );
-  const [customHexDraft, setCustomHexDraft] = useState<string | null>(null);
-  const customHex = customHexDraft ?? accentHex;
-
   const [mcpCopied, setMcpCopied] = useState(false);
 
   const handleSave = async () => {
@@ -127,19 +94,6 @@ export function SettingsView({
     } catch {
       toast.error("Logout failed");
     }
-  };
-
-  const handleSetAccent = (hex: string) => {
-    const normalized = normalizeHex(hex);
-    if (!normalized) {
-      toast.error("Invalid hex color");
-      return;
-    }
-    applyAccent(normalized);
-    storeAccent(normalized);
-    setCustomHexDraft(null);
-    window.dispatchEvent(new Event(ACCENT_EVENT));
-    toast.success("Theme accent updated");
   };
 
   const handleCopyMcpKey = () => {
@@ -190,95 +144,7 @@ export function SettingsView({
           <Separator />
 
           {/* Theme Accent */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Palette size={18} className="text-primary" />
-                Theme Accent
-              </CardTitle>
-              <CardDescription>
-                Pick the accent color used across the app
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {ACCENT_PRESETS.map((preset) => {
-                  const active = accentHex === preset.hex;
-                  return (
-                    <button
-                      key={preset.id}
-                      title={preset.label}
-                      onClick={() => handleSetAccent(preset.hex)}
-                      className={`relative w-9 h-9 rounded-full transition-all duration-200 cursor-pointer ${
-                        active
-                          ? "ring-2 ring-foreground ring-offset-2 ring-offset-background scale-110"
-                          : "ring-1 ring-border/60 hover:scale-110"
-                      }`}
-                      style={{ backgroundColor: preset.hex }}
-                      aria-label={`Set accent to ${preset.label}`}
-                    >
-                      {active && (
-                        <Check
-                          size={16}
-                          className="absolute inset-0 m-auto text-white drop-shadow"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-
-                {/* Custom color circle */}
-                <label
-                  className={`relative w-9 h-9 rounded-full cursor-pointer transition-all duration-200 ${
-                    !ACCENT_PRESETS.some((p) => p.hex === accentHex)
-                      ? "ring-2 ring-foreground ring-offset-2 ring-offset-background scale-110"
-                      : "ring-1 ring-border/60 hover:scale-110"
-                  }`}
-                  style={{
-                    background:
-                      "conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #8b5cf6, #ec4899, #ef4444)",
-                  }}
-                  title="Custom color"
-                >
-                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-background/30">
-                    <Plus size={14} className="text-foreground" />
-                  </span>
-                  <input
-                    type="color"
-                    value={accentHex}
-                    onChange={(e) => handleSetAccent(e.target.value)}
-                    className="absolute inset-0 opacity-0 cursor-pointer"
-                    aria-label="Pick custom accent color"
-                  />
-                </label>
-              </div>
-
-              <div className="flex items-end gap-2">
-                <div className="flex-1 space-y-1.5">
-                  <label
-                    htmlFor="custom-accent-hex"
-                    className="text-xs text-muted-foreground"
-                  >
-                    Custom hex
-                  </label>
-                  <Input
-                    id="custom-accent-hex"
-                    placeholder="#8b5cf6"
-                    value={customHex}
-                    onChange={(e) => setCustomHexDraft(e.target.value)}
-                    className="font-mono"
-                  />
-                </div>
-                <Button
-                  onClick={() => handleSetAccent(customHex)}
-                  className="gap-1.5 cursor-pointer"
-                >
-                  <Check size={14} />
-                  Set
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <ThemeAccentCard />
 
           {/* MCP API Key */}
           <Card>

@@ -73,3 +73,99 @@ export function getStoredAccent(): string {
 export function storeAccent(hex: string): void {
   localStorage.setItem(ACCENT_STORAGE_KEY, hex);
 }
+
+export interface AccentPickerSchedulerOptions {
+  delayMs?: number;
+  onPreview: (hex: string) => void;
+  onCommit: (hex: string, reason: "settled" | "flush") => void;
+  scheduleFrame?: (cb: () => void) => number;
+  cancelFrame?: (id: number) => void;
+  scheduleTimer?: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
+  clearTimer?: (id: ReturnType<typeof setTimeout>) => void;
+}
+
+export interface AccentPickerScheduler {
+  onInput(rawHex: string): void;
+  flush(): void;
+  cancel(): void;
+  isPicking(): boolean;
+}
+
+/**
+ * Coalesces rapid color-picker drag updates (`input` events from macOS NSColorPanel
+ * and other native pickers) into at most one preview callback per frame and a single
+ * debounced commit once the slider settles or blurs.
+ */
+export function createAccentPickerScheduler({
+  delayMs = 300,
+  onPreview,
+  onCommit,
+  scheduleFrame = (cb) => requestAnimationFrame(cb),
+  cancelFrame = (id) => cancelAnimationFrame(id),
+  scheduleTimer = (cb, ms) => setTimeout(cb, ms),
+  clearTimer = (id) => clearTimeout(id),
+}: AccentPickerSchedulerOptions): AccentPickerScheduler {
+  let frameId: number | null = null;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  let pendingHex: string | null = null;
+  let picking = false;
+
+  const clearPendingTimers = () => {
+    if (frameId !== null) {
+      cancelFrame(frameId);
+      frameId = null;
+    }
+    if (timerId !== null) {
+      clearTimer(timerId);
+      timerId = null;
+    }
+  };
+
+  const commit = (reason: "settled" | "flush") => {
+    clearPendingTimers();
+    const hex = pendingHex;
+    pendingHex = null;
+    picking = false;
+    if (hex) {
+      onCommit(hex, reason);
+    }
+  };
+
+  return {
+    onInput(rawHex: string) {
+      const normalized = normalizeHex(rawHex);
+      if (!normalized) return;
+
+      picking = true;
+      pendingHex = normalized;
+
+      if (frameId !== null) {
+        cancelFrame(frameId);
+      }
+      frameId = scheduleFrame(() => {
+        frameId = null;
+        if (pendingHex) {
+          onPreview(pendingHex);
+        }
+      });
+
+      if (timerId !== null) {
+        clearTimer(timerId);
+      }
+      timerId = scheduleTimer(() => {
+        commit("settled");
+      }, delayMs);
+    },
+    flush() {
+      commit("flush");
+    },
+    cancel() {
+      clearPendingTimers();
+      pendingHex = null;
+      picking = false;
+    },
+    isPicking() {
+      return picking;
+    },
+  };
+}

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { playViaDaemon, toastDaemonPlayResult } from "@/lib/daemon";
 
 export function RemotePlayListener() {
     useEffect(() => {
@@ -13,15 +14,8 @@ export function RemotePlayListener() {
                 toast.info(`Request received for playback in ${payload.player.toUpperCase()}`);
 
                 // Directly post to Aemond on your local machine
-                const res = await fetch("http://localhost:9070/play", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload),
-                });
-
-                if (res.ok) {
-                    toast.success("Player launched successfully!");
-                }
+                const result = await playViaDaemon(payload);
+                toastDaemonPlayResult(payload.player, result);
             } catch (err) {
                 console.error("Remote play error:", err);
             }

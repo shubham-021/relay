@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { buildPlayerURL } from "@/lib/players";
 import { LOCAL_DAEMON_PLAYERS } from "@/lib/constants";
+import { playViaDaemon, toastDaemonPlayResult } from "@/lib/daemon";
 import { safeParseJson, cleanErrorMessage } from "@/lib/utils";
 
 /**
@@ -83,40 +84,18 @@ export async function launchPlayback(params: {
 
   // 3. Launch
   if (LOCAL_DAEMON_PLAYERS.includes(playerProtocol)) {
-    try {
-      const daemonRes = await fetch("http://localhost:9070/play", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          player: playerProtocol,
-          url: cdnUrl,
-          startTime,
-          torrent_id: torrentId,
-          file_id: fileId,
-          account_id: accountId,
-          token: playToken,
-          reportUrl: `${window.location.origin}/api/progress`,
-        }),
-      });
-
-      const { ok: daemonOk, error: daemonErr } = await safeParseJson(daemonRes, "Daemon returned error status");
-
-      if (daemonOk) {
-        toast.success(`Launched ${playerProtocol.toUpperCase()} via Local Daemon`, {
-          description: "CDN stream active",
-        });
-        return { ok: true };
-      }
-      throw new Error(daemonErr || "Daemon returned error status");
-    } catch (e: any) {
-      const isConnError = !e.message || /fetch|failed to fetch|network|refused/i.test(e.message);
-      toast.error("Local daemon connection failed", {
-        description: isConnError
-          ? "Ensure Relay Aemond is running on port 9070 on your machine."
-          : cleanErrorMessage(e.message),
-      });
-      return { ok: false, error: "Local daemon connection failed" };
-    }
+    const result = await playViaDaemon({
+      player: playerProtocol,
+      url: cdnUrl,
+      startTime,
+      torrent_id: torrentId,
+      file_id: fileId,
+      account_id: accountId,
+      token: playToken,
+      reportUrl: `${window.location.origin}/api/progress`,
+    });
+    toastDaemonPlayResult(playerProtocol, result, "CDN stream active");
+    return result.ok ? { ok: true } : { ok: false, error: result.error };
   }
 
   // Protocol handler path (potplayer, infuse, etc.)

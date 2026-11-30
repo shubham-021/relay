@@ -54,6 +54,7 @@ interface ShowInfo {
 interface TvShowDetailProps {
   showTitle: string;
   playerProtocol: string;
+  customTemplate?: string;
   onBack: () => void;
 }
 
@@ -89,7 +90,7 @@ async function fetchCdnLink(torrentId: number, fileId: number, accountId: number
   }
 }
 
-export function TvShowDetail({ showTitle, playerProtocol, onBack }: TvShowDetailProps) {
+export function TvShowDetail({ showTitle, playerProtocol, customTemplate = "", onBack }: TvShowDetailProps) {
   const { viewMode, accounts } = useFileStore();
   const compactActions = useCompactActions();
   
@@ -218,8 +219,9 @@ export function TvShowDetail({ showTitle, playerProtocol, onBack }: TvShowDetail
       fileId: ep.file_id,
       accountId: ep.account_id,
       playerProtocol,
+      customTemplate,
     });
-  }, [playerProtocol]);
+  }, [playerProtocol, customTemplate]);
 
   const handleDownload = useCallback(async (ep: Episode) => {
     const { url: cdnUrl, error } = await fetchCdnLink(ep.torrent_id, ep.file_id, ep.account_id);

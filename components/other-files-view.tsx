@@ -4,7 +4,7 @@ import { FileText, Play, Download, Copy, FolderOpen, Users, MoreVertical, Loader
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { buildPlayerURL } from "@/lib/players";
+import { launchProtocolPlayer } from "@/lib/client-play";
 import { playViaDaemon, toastDaemonPlayResult } from "@/lib/daemon";
 import { safeParseJson, cleanErrorMessage } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,6 +48,7 @@ interface OtherFilesViewProps {
   isLoading: boolean;
   searchQuery: string;
   playerProtocol: string;
+  customTemplate?: string;
 }
 
 const LOCAL_DAEMON_PLAYERS = ["mpv", "vlc", "iina"];
@@ -69,7 +70,7 @@ async function fetchCdnLink(torrentId: number, fileId: number, accountId: number
   }
 }
 
-function FileCard({ file, playerProtocol, accounts, compactActions, onDeleted }: { file: OtherFile, playerProtocol: string, accounts: any[], compactActions: boolean, onDeleted: (id: number) => void }) {
+function FileCard({ file, playerProtocol, customTemplate = "", accounts, compactActions, onDeleted }: { file: OtherFile, playerProtocol: string, customTemplate?: string, accounts: any[], compactActions: boolean, onDeleted: (id: number) => void }) {
   const [currentPos, setCurrentPos] = useState(1);
   const [imgFailed, setImgFailed] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -109,16 +110,7 @@ function FileCard({ file, playerProtocol, accounts, compactActions, onDeleted }:
       return;
     }
 
-    const playerUrl = buildPlayerURL(playerProtocol, cdnUrl);
-    const link = document.createElement("a");
-    link.href = playerUrl;
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success(`Opening in ${playerProtocol.toUpperCase()}`, {
-      description: "CDN stream active."
-    });
+    launchProtocolPlayer(playerProtocol, cdnUrl, customTemplate, "CDN stream active.");
   };
 
   const handleDownload = async () => {
@@ -391,7 +383,7 @@ function FileCard({ file, playerProtocol, accounts, compactActions, onDeleted }:
   );
 }
 
-export const OtherFilesView = memo(function OtherFilesView({ files, isLoading, searchQuery, playerProtocol }: OtherFilesViewProps) {
+export const OtherFilesView = memo(function OtherFilesView({ files, isLoading, searchQuery, playerProtocol, customTemplate = "" }: OtherFilesViewProps) {
   const narrow = useNarrow(640);
   const { accounts, activeAccountId } = useFileStore();
   const [generating, setGenerating] = useState(false);
@@ -470,6 +462,7 @@ export const OtherFilesView = memo(function OtherFilesView({ files, isLoading, s
             key={file.id} 
             file={file} 
             playerProtocol={playerProtocol} 
+            customTemplate={customTemplate}
             accounts={accounts}
             compactActions={narrow}
             onDeleted={(id) => setDeletedIds((prev) => new Set(prev).add(id))}

@@ -1,11 +1,38 @@
 import { toast } from "sonner";
-import { buildPlayerURL } from "@/lib/players";
+import { buildPlayerURL, isValidCustomTemplate } from "@/lib/players";
 import { LOCAL_DAEMON_PLAYERS } from "@/lib/constants";
 import { playViaDaemon, toastDaemonPlayResult } from "@/lib/daemon";
 import { safeParseJson, cleanErrorMessage } from "@/lib/utils";
 
+/** Open a stream URL in a protocol-handler player (or configured custom template). */
+export function launchProtocolPlayer(
+  playerProtocol: string,
+  streamUrl: string,
+  customTemplate?: string,
+  description = "CDN stream active"
+): boolean {
+  if (playerProtocol === "custom" && !isValidCustomTemplate(customTemplate ?? "")) {
+    toast.error("Custom player is not configured", {
+      description: "Add a valid URL template in Settings.",
+    });
+    return false;
+  }
+
+  const playerUrl = buildPlayerURL(playerProtocol, streamUrl, customTemplate);
+  const link = document.createElement("a");
+  link.href = playerUrl;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  toast.success(`Opening in ${playerProtocol.toUpperCase()}`, {
+    description,
+  });
+  return true;
+}
+
 /**
- * Shared playback orchestration used by FileActions and MoviesGrid.
+ * Shared playback orchestration used by FileActions, MoviesGrid, TvShowDetail, and ContinueWatchingRow.
  * 1. POST /api/cdn-link → { url, playToken }
  * 2. GET  /api/progress  → resume state
  * 3. POST local daemon (/play) with resume info for daemon players,
@@ -16,8 +43,9 @@ export async function launchPlayback(params: {
   fileId: number;
   accountId: number;
   playerProtocol: string;
+  customTemplate?: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  const { torrentId, fileId, accountId, playerProtocol } = params;
+  const { torrentId, fileId, accountId, playerProtocol, customTemplate } = params;
 
   // 1. CDN link + play token
   let cdnUrl: string;
@@ -98,16 +126,7 @@ export async function launchPlayback(params: {
     return result.ok ? { ok: true } : { ok: false, error: result.error };
   }
 
-  // Protocol handler path (potplayer, infuse, etc.)
-  const playerUrl = buildPlayerURL(playerProtocol, cdnUrl);
-  const link = document.createElement("a");
-  link.href = playerUrl;
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  toast.success(`Opening in ${playerProtocol.toUpperCase()}`, {
-    description: "CDN stream active",
-  });
-  return { ok: true };
+  // Protocol handler path (potplayer, infuse, custom, etc.)
+  const ok = launchProtocolPlayer(playerProtocol, cdnUrl, customTemplate);
+  return ok ? { ok: true } : { ok: false, error: "Custom player is not configured" };
 }

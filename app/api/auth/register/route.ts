@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/session";
-import { getUserByUsername, createUser, getAccountsByUserId } from "@/lib/db";
+import { getUserByUsername, createUser } from "@/lib/db";
 
 const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters").max(50),
@@ -47,7 +47,6 @@ export async function POST(request: Request) {
     // Save user ID to session
     const session = await getSession();
     session.userId = userId;
-    session.playerProtocol = "vlc";
     await session.save();
 
     return NextResponse.json({ success: true, accounts: [] });

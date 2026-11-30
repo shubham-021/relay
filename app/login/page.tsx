@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { getUserById } from "@/lib/db";
 import { LoginForm } from "@/components/login-form";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ redirect?: string }> }) {
@@ -7,8 +8,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const destination = params?.redirect || "/";
 
-  // If already logged in, redirect to home
-  if (session.userId) {
+  // If already logged in with a valid user record, redirect to home
+  if (session.userId && getUserById(session.userId)) {
     redirect(destination);
   }
 

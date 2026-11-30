@@ -4,6 +4,13 @@ import {
   ensureMediaCompositeKeyMigration,
   ensureForeignKeysRepair,
 } from "./media-migration";
+import { DEFAULT_PLAYER_PROTOCOL } from "./constants";
+import {
+  ensureUserSettingsColumns,
+  readUserPlayerSettings,
+  writeUserPlayerSettings,
+  type UserPlayerSettings,
+} from "./user-settings";
 
 if (!existsSync("./data")) {
   mkdirSync("./data", { recursive: true });
@@ -93,10 +100,12 @@ try {
       .query(
         `
       CREATE TABLE IF NOT EXISTS users (
-        id        INTEGER PRIMARY KEY AUTOINCREMENT,
-        username  TEXT    NOT NULL UNIQUE,
-        password  TEXT    NOT NULL,          -- bcrypt hash
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+        username               TEXT    NOT NULL UNIQUE,
+        password               TEXT    NOT NULL,          -- bcrypt hash
+        player_protocol        TEXT    NOT NULL DEFAULT '${DEFAULT_PLAYER_PROTOCOL}',
+        custom_player_template TEXT,
+        created_at             DATETIME DEFAULT CURRENT_TIMESTAMP
       )
     `
       )
@@ -296,6 +305,11 @@ try {
       .run();
 
     // Safe column additions for existing databases (idempotent)
+    try {
+      ensureUserSettingsColumns(globalForDb.__domaDb);
+    } catch (e) {
+      console.error("[DB Migration] user settings columns migration failed:", e);
+    }
     try { globalForDb.__domaDb.query("ALTER TABLE media ADD COLUMN backdrop_url TEXT").run(); } catch (_) { }
     try { globalForDb.__domaDb.query("ALTER TABLE media ADD COLUMN overview TEXT").run(); } catch (_) { }
     try { globalForDb.__domaDb.query("ALTER TABLE user_watched ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0").run(); } catch (_) { }
@@ -348,12 +362,41 @@ export function createUser(username: string, hashedPassword: string): number | n
   if (!db) return null;
   try {
     const result = db
-      .query("INSERT INTO users (username, password) VALUES (?, ?)")
-      .run(username, hashedPassword);
+      .query(
+        "INSERT INTO users (username, password, player_protocol) VALUES (?, ?, ?)"
+      )
+      .run(username, hashedPassword, DEFAULT_PLAYER_PROTOCOL);
     return result.lastInsertRowid as number;
   } catch (e) {
     console.error("createUser error:", e);
     return null;
+  }
+}
+
+export function getUserPlayerSettings(userId: number): UserPlayerSettings {
+  const fallback: UserPlayerSettings = {
+    playerProtocol: DEFAULT_PLAYER_PROTOCOL,
+    customTemplate: "",
+  };
+  if (!db) return fallback;
+  try {
+    return readUserPlayerSettings(db, userId) ?? fallback;
+  } catch (e) {
+    console.error("getUserPlayerSettings error:", e);
+    return fallback;
+  }
+}
+
+export function updateUserPlayerSettings(
+  userId: number,
+  settings: { playerProtocol: string; customTemplate?: string | null }
+): boolean {
+  if (!db) return false;
+  try {
+    return writeUserPlayerSettings(db, userId, settings);
+  } catch (e) {
+    console.error("updateUserPlayerSettings error:", e);
+    return false;
   }
 }
 

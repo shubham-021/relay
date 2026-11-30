@@ -77,6 +77,7 @@ interface MoviesGridProps {
   isLoading: boolean;
   searchQuery: string;
   playerProtocol: string;
+  customTemplate?: string;
 }
 
 async function fetchCdnLink(torrentId: number, fileId: number, accountId: number): Promise<{ url: string | null; error: string | null }> {
@@ -96,7 +97,7 @@ async function fetchCdnLink(torrentId: number, fileId: number, accountId: number
   }
 }
 
-export const MoviesGrid = memo(function MoviesGrid({ movies, isLoading, searchQuery, playerProtocol }: MoviesGridProps) {
+export const MoviesGrid = memo(function MoviesGrid({ movies, isLoading, searchQuery, playerProtocol, customTemplate = "" }: MoviesGridProps) {
   const { viewMode, accounts } = useFileStore();
   const compactActions = useCompactActions();
   const [deletedIds, setDeletedIds] = useState<Set<number>>(new Set());
@@ -169,8 +170,9 @@ export const MoviesGrid = memo(function MoviesGrid({ movies, isLoading, searchQu
       fileId: movie.file_id,
       accountId: movie.account_id,
       playerProtocol,
+      customTemplate,
     });
-  }, [playerProtocol]);
+  }, [playerProtocol, customTemplate]);
 
   const handleSyncplay = useCallback(async (movie: MovieItem) => {
     if (!LOCAL_DAEMON_PLAYERS.includes(playerProtocol)) return;

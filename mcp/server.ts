@@ -11,7 +11,9 @@ import {
     getOtherFilesForUser,
     getAccountsByUserId,
     getWatchedPosition,
+    getUserPlayerSettings,
 } from "@/lib/db";
+import { DEFAULT_PLAYER_PROTOCOL, LOCAL_DAEMON_PLAYERS } from "@/lib/constants";
 import { getValidAccessToken, requestCdnLink, checkTorrentCached, createTorrent } from "@/lib/torbox";
 import { mintPlayToken } from "@/lib/crypto";
 import { SOURCES } from "@/tor_sources/registry";
@@ -306,7 +308,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
             account_id: z.number().int().positive().describe("TorBox account ID"),
             torrent_id: z.number().int().nonnegative().describe("Torrent ID"),
             file_id: z.number().int().nonnegative().describe("File ID"),
-            player: z.enum(["mpv", "vlc", "iina"]).optional().describe("Video player to launch (default: mpv)"),
+            player: z.enum(["mpv", "vlc", "iina"]).optional().describe("Video player to launch (defaults to user's saved daemon player or mpv)"),
             daemon_url: z.string().optional().describe("Aemond daemon base URL (default: http://localhost:9070)"),
         },
     }, async ({ account_id, torrent_id, file_id, player, daemon_url }) => {
@@ -334,7 +336,12 @@ export function createMcpServer(ctx: McpContext): McpServer {
             ) {
                 startTime = String(Math.floor(watched.position_seconds));
             }
-            const activePlayer = player ?? "mpv";
+            const savedPlayer = getUserPlayerSettings(ctx.userId).playerProtocol;
+            const activePlayer =
+                player ??
+                (LOCAL_DAEMON_PLAYERS.includes(savedPlayer)
+                    ? savedPlayer
+                    : DEFAULT_PLAYER_PROTOCOL);
             const daemonEndpoint = `${daemon_url ?? "http://localhost:9070"}/play`;
             const reportBase = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/+$/, "") : "http://localhost:3000";
 

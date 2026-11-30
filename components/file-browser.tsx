@@ -46,6 +46,7 @@ function useDebouncedSearch(query: string, delayMs: number): string {
 interface FileBrowserProps {
   userId: number;
   playerProtocol: string;
+  customTemplate?: string;
   hasAccounts: boolean;
   accounts: {
     id: number;
@@ -56,7 +57,7 @@ interface FileBrowserProps {
   }[];
 }
 
-export function FileBrowser({ userId, playerProtocol, hasAccounts, accounts: accountsProp }: FileBrowserProps) {
+export function FileBrowser({ userId, playerProtocol, customTemplate = "", hasAccounts, accounts: accountsProp }: FileBrowserProps) {
   const { activeAccountId, setActiveAccountId, isAddingAccount, accounts, setAccounts } = useFileStore();
 
   const [activeTab, setActiveTab] = useState<"movies" | "tv" | "other">(() => {
@@ -379,7 +380,7 @@ export function FileBrowser({ userId, playerProtocol, hasAccounts, accounts: acc
     <div className="flex flex-col h-full overflow-hidden">
       {!selectedShowTitle && (
         <div className="shrink-0 px-4 md:px-6 pt-4 bg-background/40 backdrop-blur-md z-10 relative">
-          <ContinueWatchingRow playerProtocol={playerProtocol} />
+          <ContinueWatchingRow playerProtocol={playerProtocol} customTemplate={customTemplate} />
         </div>
       )}
       {/* Top Navigation Control Bar */}
@@ -487,6 +488,7 @@ export function FileBrowser({ userId, playerProtocol, hasAccounts, accounts: acc
           <TvShowDetail
             showTitle={selectedShowTitle}
             playerProtocol={playerProtocol}
+            customTemplate={customTemplate}
             onBack={() => setSelectedShowTitle(null)}
           />
         ) : activeTab === "movies" ? (
@@ -495,6 +497,7 @@ export function FileBrowser({ userId, playerProtocol, hasAccounts, accounts: acc
             isLoading={isLoading}
             searchQuery={deferredSearchQuery}
             playerProtocol={playerProtocol}
+            customTemplate={customTemplate}
           />
         ) : activeTab === "tv" ? (
           <TvShowsGrid
@@ -509,6 +512,7 @@ export function FileBrowser({ userId, playerProtocol, hasAccounts, accounts: acc
             isLoading={isLoading}
             searchQuery={deferredSearchQuery}
             playerProtocol={playerProtocol}
+            customTemplate={customTemplate}
           />
         )}
       </div>

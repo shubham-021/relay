@@ -11,11 +11,12 @@ import { safeParseJson, cleanErrorMessage } from "@/lib/utils";
 
 interface ContinueWatchingRowProps {
   playerProtocol: string;
+  customTemplate?: string;
 }
 
 const FOCUS_RELOAD_MIN_INTERVAL_MS = 10_000;
 
-export function ContinueWatchingRow({ playerProtocol }: ContinueWatchingRowProps) {
+export function ContinueWatchingRow({ playerProtocol, customTemplate = "" }: ContinueWatchingRowProps) {
   const {
     viewMode,
     continueWatchingCollapsed,
@@ -159,6 +160,7 @@ export function ContinueWatchingRow({ playerProtocol }: ContinueWatchingRowProps
                           fileId: item.file_id,
                           accountId: item.account_id,
                           playerProtocol,
+                          customTemplate,
                         })
                       }
                       className="group flex flex-col sm:flex-row items-stretch sm:items-center gap-4 px-4 py-3 rounded-xl border border-border/40 bg-card/40 hover:bg-muted/40 hover:shadow-md transition-all duration-300 overflow-hidden relative cursor-pointer"
@@ -228,6 +230,7 @@ export function ContinueWatchingRow({ playerProtocol }: ContinueWatchingRowProps
                           fileId: item.file_id,
                           accountId: item.account_id,
                           playerProtocol,
+                          customTemplate,
                         })
                       }
                       className="shrink-0 snap-start w-52 sm:w-64 aspect-video rounded-xl border-0 bg-black/40 overflow-hidden group relative cursor-pointer"

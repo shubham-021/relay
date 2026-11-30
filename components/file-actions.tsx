@@ -15,6 +15,7 @@ interface FileActionsProps {
   fileName: string;
   isMedia: boolean;
   playerProtocol: string;
+  customTemplate?: string;
   accountId: number;
 }
 
@@ -24,6 +25,7 @@ export function FileActions({
   fileName,
   isMedia,
   playerProtocol,
+  customTemplate = "",
   accountId,
 }: FileActionsProps) {
   const [isCopying, setIsCopying] = useState(false);
@@ -142,12 +144,12 @@ export function FileActions({
     cdnInFlight.current = true;
     setIsStreaming(true);
     try {
-      await launchPlayback({ torrentId, fileId, accountId, playerProtocol });
+      await launchPlayback({ torrentId, fileId, accountId, playerProtocol, customTemplate });
     } finally {
       cdnInFlight.current = false;
       setIsStreaming(false);
     }
-  }, [torrentId, fileId, accountId, playerProtocol]);
+  }, [torrentId, fileId, accountId, playerProtocol, customTemplate]);
 
   const handleDownload = useCallback(async () => {
     if (cdnInFlight.current) return;

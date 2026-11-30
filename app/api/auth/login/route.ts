@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/session";
-import { getUserByUsername, createUser, getAccountsByUserId } from "@/lib/db";
+import { getUserByUsername, getAccountsByUserId } from "@/lib/db";
 
 const loginSchema = z.object({
   username: z.string().min(1, "Username is required"),
@@ -44,7 +44,6 @@ export async function POST(request: Request) {
     // Save user ID to session
     const session = await getSession();
     session.userId = user.id;
-    session.playerProtocol = session.playerProtocol || "vlc";
     await session.save();
 
     // Fetch associated TorBox accounts

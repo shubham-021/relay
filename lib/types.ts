@@ -20,7 +20,6 @@ export interface UserAccount {
 // Session data stored in encrypted iron-session cookie
 export interface SessionData {
   userId?: number;           // Application user ID
-  playerProtocol: string;    // default: "vlc"
 }
 
 // TorBox account response for client-side display

@@ -1,7 +1,7 @@
 "use client";
 
-import { PLAYERS } from "@/lib/constants";
-import { buildPlayerURL } from "@/lib/players";
+import { LOCAL_DAEMON_PLAYERS, PLAYERS } from "@/lib/constants";
+import { buildPlayerURL, isValidCustomTemplate } from "@/lib/players";
 import { playViaDaemon, toastDaemonPlayResult } from "@/lib/daemon";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -22,17 +22,22 @@ export function PlayerSelector({
   customTemplate = "",
   onCustomTemplateChange,
 }: PlayerSelectorProps) {
-  const SERVER_LAUNCH_PLAYERS = ["mpv", "vlc", "iina"];
-
   const handleTest = async () => {
     // For mpv/vlc/iina: use server-side launch
-    if (SERVER_LAUNCH_PLAYERS.includes(value)) {
+    if (LOCAL_DAEMON_PLAYERS.includes(value)) {
       toast.info("Launching player...", {
         description: "The player will open in test mode to verify it works.",
       });
 
       const result = await playViaDaemon({ player: value, url: "https://test-url.relay.local/test.mp4" });
       toastDaemonPlayResult(value, result);
+      return;
+    }
+
+    if (value === "custom" && !isValidCustomTemplate(customTemplate)) {
+      toast.error("Custom player is not configured", {
+        description: "Enter a valid protocol URL template containing {url}.",
+      });
       return;
     }
 
@@ -46,11 +51,11 @@ export function PlayerSelector({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
+
     toast.info("Opening player...", {
       description: "If your player didn't open, the protocol handler may not be registered on your system.",
     });
-  };3
+  };
 
   return (
     <Card>
